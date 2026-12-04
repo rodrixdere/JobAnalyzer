@@ -23,3 +23,29 @@ logs/
 # === Red de seguridad (por si se corre algo fuera de su subcarpeta) ===
 __pycache__/
 node_modules/
+.token
+
+# === Copiloto de entrevistas: local, no va al repo ===
+# La app lo carga solo si estos archivos existen (app/main.py, src/lib/copiloto.ts).
+copilot-agent/
+backend/app/api/copilot.py
+backend/app/models/copilot.py
+backend/app/schemas/copilot.py
+backend/app/services/copilot.py
+backend/app/services/proveedores_llm.py
+backend/app/services/story_bank.py
+backend/app/core/config_copilot.py
+backend/tests/test_copilot.py
+backend/alembic/versions/10aa3fb13e15_copiloto_de_entrevistas.py
+backend/alembic/versions/1adb6fa503b5_motor_de_transcripcion_por_sesion.py
+backend/alembic/versions/2b9006de7519_modo_de_la_conversacion.py
+frontend/src/pages/Copiloto.tsx
+frontend/src/pages/CopilotoVivo.tsx
+frontend/src/services/copilotApi.ts
+
+# === Locales y generados ===
+backend/data/
+backend/verificar_sse.py
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts

@@ -1,0 +1,29 @@
+# Sin uso desde el 2026-08-27: la app pasó a SQLite en backend/data/ para no
+# depender de tener Docker prendido. Queda para el día que salga a un servidor:
+# levantar esto y definir DATABASE_URL en backend/.env.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: jobanalyzer_db
+    # La app arranca sola con Windows (jobanalyzer.vbs), así que la base también
+    # tiene que volver sola. Sin esto el primer login después de reiniciar falla.
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobanalyzer
+      POSTGRES_PASSWORD: jobanalyzer_local
+      POSTGRES_DB: jobanalyzer
+    ports:
+      # Solo loopback: la base no se expone ni a la red local ni al tailnet.
+      # Al tailnet sale únicamente el 8000 vía Tailscale Serve.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - jobanalyzer_pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobanalyzer -d jobanalyzer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  jobanalyzer_pgdata:

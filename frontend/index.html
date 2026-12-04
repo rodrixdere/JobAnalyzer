@@ -1,10 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>Job Analyzer</title>
+    <meta name="description" content="Analiza qué tan compatible sos con una oferta de trabajo." />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#6C63FF" />
+
+    <!-- iOS no lee el manifest: necesita sus propias meta para abrir sin barra de Safari.
+         La versión con prefijo apple- está deprecada pero sigue haciendo falta para
+         iOS viejos, así que van las dos. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Jobs" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+      <script>
+      // Antes de que React monte, para que no se vea un parpadeo claro al
+      // entrar con el tema oscuro elegido.
+      if (localStorage.getItem('tema') === 'oscuro') {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

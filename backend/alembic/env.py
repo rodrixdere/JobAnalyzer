@@ -6,8 +6,14 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models.user import User
 from app.models.profile import UserProfile
+from app.models.cv import Cv
 from app.models.analysis import Analysis
 from app.models.tracker import JobApplication
+
+try:  # el copiloto es local y no está en el repo
+    from app.models.copilot import CopilotSession, CopilotTurn  # noqa: F401
+except ImportError:
+    pass
 
 config = context.config
 
@@ -33,7 +39,6 @@ async def run_migrations_online() -> None:
     connectable = create_async_engine(
         settings.DATABASE_URL,
         poolclass=pool.NullPool,
-        connect_args={"statement_cache_size": 0},
     )
 
     async with connectable.connect() as connection:
@@ -43,7 +48,13 @@ async def run_migrations_online() -> None:
 
 
 def do_run_migrations(connection):
-    context.configure(connection=connection, target_metadata=target_metadata)
+    # SQLite no tiene ALTER TABLE completo: sin render_as_batch, cualquier
+    # migración futura que cambie una columna se cae al aplicarla.
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        render_as_batch=connection.dialect.name == "sqlite",
+    )
     with context.begin_transaction():
         context.run_migrations()
 

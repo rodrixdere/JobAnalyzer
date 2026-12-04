@@ -1,12 +1,103 @@
 @import "tailwindcss";
 
+/* Los nombres de los tokens son los que definió el rediseño de Figma. El tema
+   claro es el predeterminado y el oscuro es el que trajo Figma tal cual.
+   Cambiar un color se hace acá y en ningún otro lado. */
+@theme {
+  /* Tema claro: gris neutro frío. El blanco puro encandila y el beige tiraba a
+     sepia. Las superficies van apagadas un punto: siguen leyéndose como blanco
+     pero sin brillar. El acento dejó de ser ámbar porque en claro obligaba a
+     usarlo oscuro, y ámbar oscuro es marrón: teñía de naranja toda la app. */
+  --color-bg: #e8ebef;
+  --color-surface: #f2f4f7;
+  --color-surface-2: #eaedf1;
+  --color-surface-3: #dee2e8;
+  --color-borde: #ccd2da;
+  --color-borde-sutil: #dee2e8;
+  --color-texto: #232a33;
+  --color-texto-2: #3d4652;
+  --color-muted: #5f6875;
+  --color-sutil: #868e9b;
+
+  /* Un escalón más oscuro que el ámbar de Figma: sirve como texto sobre el
+     papel y como fondo de botón con texto blanco encima. */
+  --color-acento: #4f46e5;
+  --color-acento-dim: #e0e7ff;
+  --color-sobre-acento: #ffffff;
+
+  --color-arco-alto: #22c55e;
+  --color-arco-medio: #eab308;
+  --color-arco-bajo: #ef4444;
+
+  --color-match-alto: #15803d;
+  --color-match-medio: #9d6006;
+  --color-match-bajo: #b91c1c;
+
+  --color-enviada: #2563eb;
+  --color-revision: #5f6875;
+  --color-entrevista: #7e22ce;
+  --color-oferta: #9d6006;
+  --color-aceptada: #15803d;
+  --color-rechazada: #b91c1c;
+
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Tema oscuro: los valores exactos del rediseño de Figma. Solo se reasignan las
+   variables, así que ninguna clase de la app necesita una variante dark:. */
+.dark {
+  --color-bg: #0d1117;
+  --color-surface: #161b22;
+  --color-surface-2: #1c2128;
+  --color-surface-3: #22272e;
+  --color-borde: #30363d;
+  --color-borde-sutil: #21262d;
+  --color-texto: #e6edf3;
+  --color-texto-2: #c9d1d9;
+  --color-muted: #8b949e;
+  --color-sutil: #6e7681;
+
+  --color-acento: #818cf8;
+  --color-acento-dim: #1e1b4b;
+  --color-sobre-acento: #1e1b4b;
+
+  --color-match-alto: #22c55e;
+  --color-match-medio: #eab308;
+  --color-match-bajo: #ef4444;
+
+  --color-enviada: #3b82f6;
+  --color-revision: #6b7280;
+  --color-entrevista: #b57cf8;
+  --color-oferta: #eab308;
+  --color-aceptada: #22c55e;
+  --color-rechazada: #ef4444;
+}
+
 * {
   box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 html, body, #root {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #F5F0E8;
+  background-color: var(--color-bg);
+  color: var(--color-texto);
 }
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* Se sigue declarando el color-scheme aunque ya no haya <select> nativos: de
+   ahí salen el calendario de los campos de fecha y las barras de scroll. */

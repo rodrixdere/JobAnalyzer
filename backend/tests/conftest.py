@@ -1,3 +1,5 @@
+import groq
+import httpx
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
@@ -15,14 +17,14 @@ from app.core.security import hash_password, create_access_token
 from app.core.config import settings
 import uuid
 
-TEST_DB_URL = settings.DATABASE_URL.replace(
-    settings.DATABASE_URL.split("/")[-1], "postgres_test"
-)
+# Los fixtures crean y borran filas, así que esto tiene que apuntar a la base de
+# tests. Antes se armaba una URL "postgres_test" que después no se usaba: el
+# engine iba contra DATABASE_URL, o sea contra la base real.
+TEST_DB_URL = settings.TEST_DATABASE_URL or settings.DATABASE_URL
 
 engine_test = create_async_engine(
-    settings.DATABASE_URL,
+    TEST_DB_URL,
     poolclass=pool.NullPool,
-    connect_args={"statement_cache_size": 0},
 )
 
 TestSessionLocal = sessionmaker(
@@ -43,6 +45,24 @@ async def override_get_db():
 
 
 app.dependency_overrides[get_db] = override_get_db
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def limpiar_base_de_tests():
+    """Deja la base de tests vacía antes de la corrida.
+
+    Varios tests dan por sentado que arrancan de cero (registrar un email fijo,
+    contar filas). Sin esto, la segunda corrida falla con 400 "ya registrado"
+    por lo que dejó la primera, y encima algunos teardown fallan a mitad de
+    camino y no limpian lo suyo.
+
+    SQLite no tiene TRUNCATE, así que se rehace el esquema entero. De paso, la
+    base de tests no necesita que le corran alembic para existir.
+    """
+    async with engine_test.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    yield
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -113,3 +133,23 @@ async def auth_headers(user_token: str):
 @pytest_asyncio.fixture(scope="function")
 async def admin_headers(admin_token: str):
     return {"Authorization": f"Bearer {admin_token}"}
+
+@pytest.fixture(autouse=True)
+def groq_simulado(request, monkeypatch):
+    """Los tests no llaman a Groq: cualquier usuario recibe un cliente de mentira.
+
+    Los que prueban la key real se marcan con @pytest.mark.groq_real.
+    """
+    if request.node.get_closest_marker("groq_real"):
+        return
+
+    class SinConexion:
+        """Como si Groq no contestara; los tests que necesitan una respuesta la simulan aparte."""
+        def __init__(self):
+            self.chat = self.completions = self
+
+        async def create(self, **_):
+            raise groq.APIConnectionError(request=httpx.Request("POST", "https://api.groq.com"))
+
+    for modulo in ("app.api.analysis", "app.api.cvs", "app.api.profile"):
+        monkeypatch.setattr(f"{modulo}.cliente_para", lambda user: SinConexion())

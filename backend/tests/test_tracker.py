@@ -33,7 +33,7 @@ async def test_job(db: AsyncSession, test_user: User):
 
 class TestListTracker:
     async def test_list_jobs_success(self, client: AsyncClient, auth_headers, test_job):
-        res = await client.get("/tracker/", headers=auth_headers)
+        res = await client.get("/api/tracker/", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert isinstance(data, list)
@@ -41,11 +41,11 @@ class TestListTracker:
         assert str(test_job.id) in ids
 
     async def test_list_jobs_no_auth(self, client: AsyncClient):
-        res = await client.get("/tracker/")
+        res = await client.get("/api/tracker/")
         assert res.status_code in [401, 403]
 
     async def test_list_jobs_empty(self, client: AsyncClient, auth_headers):
-        res = await client.get("/tracker/", headers=auth_headers)
+        res = await client.get("/api/tracker/", headers=auth_headers)
         assert res.status_code == 200
         assert res.json() == []
 
@@ -61,7 +61,7 @@ class TestListTracker:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.get("/tracker/", headers={
+        res = await client.get("/api/tracker/", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 200
@@ -74,7 +74,7 @@ class TestListTracker:
 
 class TestCreateTracker:
     async def test_create_job_success(self, client: AsyncClient, auth_headers):
-        res = await client.post("/tracker/", headers=auth_headers, json={
+        res = await client.post("/api/tracker/", headers=auth_headers, json={
             "job_title": "Backend Developer",
             "company": "StartupXYZ",
             "status": "Inbox",
@@ -89,20 +89,20 @@ class TestCreateTracker:
         assert data["status"] == "Inbox"
 
     async def test_create_job_no_auth(self, client: AsyncClient):
-        res = await client.post("/tracker/", json={
+        res = await client.post("/api/tracker/", json={
             "job_title": "Dev",
             "company": "Corp",
         })
         assert res.status_code in [401, 403]
 
     async def test_create_job_missing_required_fields(self, client: AsyncClient, auth_headers):
-        res = await client.post("/tracker/", headers=auth_headers, json={
+        res = await client.post("/api/tracker/", headers=auth_headers, json={
             "job_title": "Dev"
         })
         assert res.status_code == 422
 
     async def test_create_job_sql_injection_title(self, client: AsyncClient, auth_headers):
-        res = await client.post("/tracker/", headers=auth_headers, json={
+        res = await client.post("/api/tracker/", headers=auth_headers, json={
             "job_title": "'; DROP TABLE job_applications; --",
             "company": "Corp",
         })
@@ -110,7 +110,7 @@ class TestCreateTracker:
         assert res.json()["job_title"] == "'; DROP TABLE job_applications; --"
 
     async def test_create_job_xss_in_notes(self, client: AsyncClient, auth_headers):
-        res = await client.post("/tracker/", headers=auth_headers, json={
+        res = await client.post("/api/tracker/", headers=auth_headers, json={
             "job_title": "Dev",
             "company": "Corp",
             "notes": "<script>alert('xss')</script>",
@@ -121,7 +121,7 @@ class TestCreateTracker:
 
 class TestUpdateTracker:
     async def test_update_job_success(self, client: AsyncClient, auth_headers, test_job):
-        res = await client.put(f"/tracker/{test_job.id}", headers=auth_headers, json={
+        res = await client.put(f"/api/tracker/{test_job.id}", headers=auth_headers, json={
             "status": "Interview",
             "notes": "Got a call back"
         })
@@ -131,12 +131,12 @@ class TestUpdateTracker:
         assert data["notes"] == "Got a call back"
 
     async def test_update_job_no_auth(self, client: AsyncClient, test_job):
-        res = await client.put(f"/tracker/{test_job.id}", json={"status": "Interview"})
+        res = await client.put(f"/api/tracker/{test_job.id}", json={"status": "Interview"})
         assert res.status_code in [401, 403]
 
     async def test_update_job_not_found(self, client: AsyncClient, auth_headers):
         fake_id = uuid.uuid4()
-        res = await client.put(f"/tracker/{fake_id}", headers=auth_headers, json={
+        res = await client.put(f"/api/tracker/{fake_id}", headers=auth_headers, json={
             "status": "Interview"
         })
         assert res.status_code == 404
@@ -153,7 +153,7 @@ class TestUpdateTracker:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.put(f"/tracker/{test_job.id}", headers={
+        res = await client.put(f"/api/tracker/{test_job.id}", headers={
             "Authorization": f"Bearer {other_token}"
         }, json={"status": "Interview"})
         assert res.status_code == 404
@@ -162,7 +162,7 @@ class TestUpdateTracker:
         await db.commit()
 
     async def test_update_job_invalid_uuid(self, client: AsyncClient, auth_headers):
-        res = await client.put("/tracker/notauuid", headers=auth_headers, json={
+        res = await client.put("/api/tracker/notauuid", headers=auth_headers, json={
             "status": "Interview"
         })
         assert res.status_code == 422
@@ -181,20 +181,20 @@ class TestDeleteTracker:
         db.add(job)
         await db.commit()
 
-        res = await client.delete(f"/tracker/{job.id}", headers=auth_headers)
+        res = await client.delete(f"/api/tracker/{job.id}", headers=auth_headers)
         assert res.status_code == 204
 
-        res2 = await client.get("/tracker/", headers=auth_headers)
+        res2 = await client.get("/api/tracker/", headers=auth_headers)
         ids = [j["id"] for j in res2.json()]
         assert str(job.id) not in ids
 
     async def test_delete_job_no_auth(self, client: AsyncClient, test_job):
-        res = await client.delete(f"/tracker/{test_job.id}")
+        res = await client.delete(f"/api/tracker/{test_job.id}")
         assert res.status_code in [401, 403]
 
     async def test_delete_job_not_found(self, client: AsyncClient, auth_headers):
         fake_id = uuid.uuid4()
-        res = await client.delete(f"/tracker/{fake_id}", headers=auth_headers)
+        res = await client.delete(f"/api/tracker/{fake_id}", headers=auth_headers)
         assert res.status_code == 404
 
     async def test_delete_job_other_user_forbidden(self, client: AsyncClient, db: AsyncSession, test_job):
@@ -209,7 +209,7 @@ class TestDeleteTracker:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.delete(f"/tracker/{test_job.id}", headers={
+        res = await client.delete(f"/api/tracker/{test_job.id}", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 404
@@ -218,5 +218,5 @@ class TestDeleteTracker:
         await db.commit()
 
     async def test_delete_job_invalid_uuid(self, client: AsyncClient, auth_headers):
-        res = await client.delete("/tracker/notauuid", headers=auth_headers)
+        res = await client.delete("/api/tracker/notauuid", headers=auth_headers)
         assert res.status_code == 422

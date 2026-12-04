@@ -1,4 +1,7 @@
+import groq
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from groq import AsyncGroq
+from pydantic import BaseModel
 from app.services.file_parser import extract_text_from_file
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -7,6 +10,8 @@ from app.models.profile import UserProfile
 from app.models.user import User
 from app.schemas.profile import ProfileCreate, ProfileUpdate, ProfileResponse
 from app.services.cv_parser import parse_cv
+from app.services.groq_client import cliente_para
+from app.core.cifrado import cifrar, descifrar
 from app.core.dependencies import get_current_user
 
 
@@ -23,7 +28,7 @@ async def parse_cv_endpoint(
     if not cv_text:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El campo text es requerido")
 
-    extracted = await parse_cv(cv_text)
+    extracted = await parse_cv(cv_text, cliente_para(user))
 
     result = await db.execute(select(UserProfile).where(UserProfile.user_id == user.id))
     existing = result.scalar_one_or_none()
@@ -130,7 +135,7 @@ async def upload_cv(
     if not cv_text.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No se pudo extraer texto del archivo")
 
-    extracted = await parse_cv(cv_text)
+    extracted = await parse_cv(cv_text, cliente_para(user))
 
     result = await db.execute(select(UserProfile).where(UserProfile.user_id == user.id))
     existing = result.scalar_one_or_none()
@@ -165,3 +170,58 @@ async def upload_cv(
     db.add(profile)
     await db.flush()
     return profile
+
+class GroqKeyIn(BaseModel):
+    api_key: str
+
+
+class GroqKeyEstado(BaseModel):
+    configurada: bool
+    # Solo los últimos 4 caracteres: la key nunca vuelve entera al navegador.
+    final: str | None = None
+
+
+def _estado(user: User) -> GroqKeyEstado:
+    key = descifrar(user.groq_api_key) if user.groq_api_key else None
+    return GroqKeyEstado(configurada=bool(key), final=key[-4:] if key else None)
+
+
+@router.get("/groq-key", response_model=GroqKeyEstado)
+async def ver_groq_key(user: User = Depends(get_current_user)):
+    return _estado(user)
+
+
+@router.put("/groq-key", response_model=GroqKeyEstado)
+async def guardar_groq_key(
+    payload: GroqKeyIn,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    key = payload.api_key.strip()
+    if not key:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pegá tu API key de Groq")
+
+    # Se prueba antes de guardar, así un error de tipeo aparece acá y no en el
+    # primer análisis.
+    try:
+        await AsyncGroq(api_key=key).models.list()
+    except groq.AuthenticationError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Groq rechazó esa key. Copiala de nuevo desde console.groq.com/keys")
+    except groq.APIError:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="No se pudo verificar la key con Groq. Probá en un momento")
+
+    user.groq_api_key = cifrar(key)
+    db.add(user)
+    await db.flush()
+    return _estado(user)
+
+
+@router.delete("/groq-key", response_model=GroqKeyEstado)
+async def borrar_groq_key(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    user.groq_api_key = None
+    db.add(user)
+    await db.flush()
+    return _estado(user)

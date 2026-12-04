@@ -1,5 +1,6 @@
 import json
-from app.services.groq_client import client
+from app.core.config import settings
+from groq import AsyncGroq
 
 
 def build_cv_prompt(cv_text: str) -> str:
@@ -54,11 +55,11 @@ Instrucciones:
 """
 
 
-async def parse_cv(cv_text: str) -> dict:
+async def parse_cv(cv_text: str, client: AsyncGroq) -> dict:
     prompt = build_cv_prompt(cv_text)
 
     response = await client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=settings.GROQ_MODEL,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.1,
     )

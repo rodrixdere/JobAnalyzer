@@ -2,15 +2,17 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 alembic
-asyncpg
-psycopg2-binary
+# La base es SQLite. Para volver a Postgres hay que sumar asyncpg.
+aiosqlite
 pydantic-settings
 python-dotenv
 python-jose[cryptography]
+cryptography
 passlib[bcrypt]
 bcrypt==4.0.1
 python-multipart
 httpx
+lxml
 email-validator
 pymupdf
 python-docx

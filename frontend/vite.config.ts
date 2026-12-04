@@ -9,10 +9,10 @@ export default defineConfig({
   ],
   server: {
     proxy: {
+      // Sin rewrite: el backend ya monta los routers bajo /api, igual que en producción.
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },

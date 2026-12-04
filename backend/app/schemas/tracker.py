@@ -15,6 +15,7 @@ class JobApplicationCreate(BaseModel):
     keywords: List[str] = []
     link: str | None = None
     notes: str | None = None
+    analysis_id: UUID | None = None
 
 
 class JobApplicationUpdate(BaseModel):
@@ -28,6 +29,7 @@ class JobApplicationUpdate(BaseModel):
     keywords: List[str] | None = None
     link: str | None = None
     notes: str | None = None
+    analysis_id: UUID | None = None
 
 
 class JobApplicationResponse(JobApplicationCreate):

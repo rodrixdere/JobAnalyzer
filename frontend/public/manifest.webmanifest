@@ -1,0 +1,25 @@
+{
+  "name": "Job Analyzer",
+  "short_name": "Jobs",
+  "description": "Analiza qué tan compatible sos con una oferta de trabajo y hace el seguimiento de tus postulaciones.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F0E8",
+  "theme_color": "#6C63FF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ async def test_profile(db: AsyncSession, test_user: User):
 
 class TestGetProfile:
     async def test_get_profile_success(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.get("/profile/", headers=auth_headers)
+        res = await client.get("/api/profile/", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert data["full_name"] == "Test User"
@@ -41,15 +41,15 @@ class TestGetProfile:
         assert "Python" in data["skills"]
 
     async def test_get_profile_not_found(self, client: AsyncClient, auth_headers):
-        res = await client.get("/profile/", headers=auth_headers)
+        res = await client.get("/api/profile/", headers=auth_headers)
         assert res.status_code == 404
 
     async def test_get_profile_no_auth(self, client: AsyncClient):
-        res = await client.get("/profile/")
+        res = await client.get("/api/profile/")
         assert res.status_code in [401, 403]
 
     async def test_get_profile_invalid_token(self, client: AsyncClient):
-        res = await client.get("/profile/", headers={
+        res = await client.get("/api/profile/", headers={
             "Authorization": "Bearer faketoken"
         })
         assert res.status_code == 401
@@ -66,7 +66,7 @@ class TestGetProfile:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.get("/profile/", headers={
+        res = await client.get("/api/profile/", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 404
@@ -77,25 +77,25 @@ class TestGetProfile:
 
 class TestParseCV:
     async def test_parse_cv_no_auth(self, client: AsyncClient):
-        res = await client.post("/profile/parse-cv", json={"text": "CV content"})
+        res = await client.post("/api/profile/parse-cv", json={"text": "CV content"})
         assert res.status_code in [401, 403]
 
     async def test_parse_cv_missing_text(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/parse-cv", json={})
+        res = await client.post("/api/profile/parse-cv", json={})
         assert res.status_code == 400
 
     async def test_parse_cv_empty_text(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/parse-cv", json={"text": ""})
+        res = await client.post("/api/profile/parse-cv", json={"text": ""})
         assert res.status_code == 400
 
     async def test_parse_cv_sql_injection(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/parse-cv", json={
+        res = await client.post("/api/profile/parse-cv", json={
             "text": "'; DROP TABLE user_profiles; --"
         })
         assert res.status_code in [200, 502]
 
     async def test_parse_cv_xss_attempt(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/parse-cv", json={
+        res = await client.post("/api/profile/parse-cv", json={
             "text": "<script>alert('xss')</script>"
         })
         assert res.status_code in [200, 502]
@@ -103,7 +103,7 @@ class TestParseCV:
 
 class TestUpdateProfile:
     async def test_update_profile_success(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.put("/profile/", headers=auth_headers, json={
+        res = await client.put("/api/profile/", headers=auth_headers, json={
             "skills": ["Python", "FastAPI", "React"],
             "languages": ["Spanish", "English"]
         })
@@ -113,23 +113,23 @@ class TestUpdateProfile:
         assert "English" in data["languages"]
 
     async def test_update_profile_no_auth(self, client: AsyncClient):
-        res = await client.put("/profile/", json={"skills": ["Python"]})
+        res = await client.put("/api/profile/", json={"skills": ["Python"]})
         assert res.status_code in [401, 403]
 
     async def test_update_profile_not_found(self, client: AsyncClient, auth_headers):
-        res = await client.put("/profile/", headers=auth_headers, json={
+        res = await client.put("/api/profile/", headers=auth_headers, json={
             "skills": ["Python"]
         })
         assert res.status_code == 404
 
     async def test_update_profile_invalid_experience(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.put("/profile/", headers=auth_headers, json={
+        res = await client.put("/api/profile/", headers=auth_headers, json={
             "experience": [{"title": "Dev"}]
         })
         assert res.status_code == 422
 
     async def test_update_profile_sql_injection_in_skills(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.put("/profile/", headers=auth_headers, json={
+        res = await client.put("/api/profile/", headers=auth_headers, json={
             "skills": ["'; DROP TABLE user_profiles; --"]
         })
         assert res.status_code == 200
@@ -139,19 +139,19 @@ class TestUpdateProfile:
 
 class TestUploadCV:
     async def test_upload_cv_no_auth(self, client: AsyncClient):
-        res = await client.post("/profile/upload-cv", files={
+        res = await client.post("/api/profile/upload-cv", files={
             "file": ("test.pdf", b"fake pdf content", "application/pdf")
         })
         assert res.status_code in [401, 403]
 
     async def test_upload_cv_invalid_format(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/upload-cv", headers=auth_headers, files={
+        res = await client.post("/api/profile/upload-cv", headers=auth_headers, files={
             "file": ("test.txt", b"some text", "text/plain")
         })
         assert res.status_code == 400
 
     async def test_upload_cv_empty_file(self, client: AsyncClient, auth_headers):
-        res = await client.post("/profile/upload-cv", headers=auth_headers, files={
+        res = await client.post("/api/profile/upload-cv", headers=auth_headers, files={
             "file": ("test.pdf", b"", "application/pdf")
         })
         assert res.status_code == 400

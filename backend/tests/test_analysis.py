@@ -56,30 +56,30 @@ async def test_analysis(db: AsyncSession, test_user: User):
 
 class TestCreateAnalysis:
     async def test_create_analysis_no_auth(self, client: AsyncClient):
-        res = await client.post("/analysis/", json={"job_text": "We need a React developer"})
+        res = await client.post("/api/analysis/", json={"job_text": "We need a React developer"})
         assert res.status_code in [401, 403]
 
     async def test_create_analysis_no_profile(self, client: AsyncClient, auth_headers):
-        res = await client.post("/analysis/", json={"job_text": "We need a React developer"})
+        res = await client.post("/api/analysis/", json={"job_text": "We need a React developer"})
         assert res.status_code == 400
         assert "perfil" in res.json()["detail"].lower()
 
     async def test_create_analysis_missing_job_text(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.post("/analysis/", headers=auth_headers, json={})
+        res = await client.post("/api/analysis/", headers=auth_headers, json={})
         assert res.status_code == 422
 
     async def test_create_analysis_empty_job_text(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.post("/analysis/", headers=auth_headers, json={"job_text": ""})
+        res = await client.post("/api/analysis/", headers=auth_headers, json={"job_text": ""})
         assert res.status_code == 422
 
     async def test_create_analysis_sql_injection(self, client: AsyncClient, auth_headers, test_profile):
-        res = await client.post("/analysis/", headers=auth_headers, json={
+        res = await client.post("/api/analysis/", headers=auth_headers, json={
             "job_text": "'; DROP TABLE analyses; --"
         })
         assert res.status_code in [200, 502]
 
     async def test_create_analysis_invalid_token(self, client: AsyncClient):
-        res = await client.post("/analysis/", headers={
+        res = await client.post("/api/analysis/", headers={
             "Authorization": "Bearer faketoken"
         }, json={"job_text": "We need a React developer"})
         assert res.status_code == 401
@@ -87,7 +87,7 @@ class TestCreateAnalysis:
 
 class TestListAnalysis:
     async def test_list_analysis_success(self, client: AsyncClient, auth_headers, test_analysis):
-        res = await client.get("/analysis/", headers=auth_headers)
+        res = await client.get("/api/analysis/", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert isinstance(data, list)
@@ -96,11 +96,11 @@ class TestListAnalysis:
         assert str(test_analysis.id) in ids
 
     async def test_list_analysis_no_auth(self, client: AsyncClient):
-        res = await client.get("/analysis/")
+        res = await client.get("/api/analysis/")
         assert res.status_code in [401, 403]
 
     async def test_list_analysis_empty(self, client: AsyncClient, auth_headers):
-        res = await client.get("/analysis/", headers=auth_headers)
+        res = await client.get("/api/analysis/", headers=auth_headers)
         assert res.status_code == 200
         assert res.json() == []
 
@@ -116,7 +116,7 @@ class TestListAnalysis:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.get("/analysis/", headers={
+        res = await client.get("/api/analysis/", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 200
@@ -129,7 +129,7 @@ class TestListAnalysis:
 
 class TestGetAnalysis:
     async def test_get_analysis_success(self, client: AsyncClient, auth_headers, test_analysis):
-        res = await client.get(f"/analysis/{test_analysis.id}", headers=auth_headers)
+        res = await client.get(f"/api/analysis/{test_analysis.id}", headers=auth_headers)
         assert res.status_code == 200
         data = res.json()
         assert data["id"] == str(test_analysis.id)
@@ -137,12 +137,12 @@ class TestGetAnalysis:
         assert data["match_score"] == 60
 
     async def test_get_analysis_no_auth(self, client: AsyncClient, test_analysis):
-        res = await client.get(f"/analysis/{test_analysis.id}")
+        res = await client.get(f"/api/analysis/{test_analysis.id}")
         assert res.status_code in [401, 403]
 
     async def test_get_analysis_not_found(self, client: AsyncClient, auth_headers):
         fake_id = uuid.uuid4()
-        res = await client.get(f"/analysis/{fake_id}", headers=auth_headers)
+        res = await client.get(f"/api/analysis/{fake_id}", headers=auth_headers)
         assert res.status_code == 404
 
     async def test_get_analysis_other_user_forbidden(self, client: AsyncClient, db: AsyncSession, test_analysis):
@@ -157,7 +157,7 @@ class TestGetAnalysis:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.get(f"/analysis/{test_analysis.id}", headers={
+        res = await client.get(f"/api/analysis/{test_analysis.id}", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 404
@@ -166,7 +166,7 @@ class TestGetAnalysis:
         await db.commit()
 
     async def test_get_analysis_invalid_uuid(self, client: AsyncClient, auth_headers):
-        res = await client.get("/analysis/notauuid", headers=auth_headers)
+        res = await client.get("/api/analysis/notauuid", headers=auth_headers)
         assert res.status_code == 422
 
 
@@ -187,19 +187,19 @@ class TestDeleteAnalysis:
         db.add(analysis)
         await db.commit()
 
-        res = await client.delete(f"/analysis/{analysis.id}", headers=auth_headers)
+        res = await client.delete(f"/api/analysis/{analysis.id}", headers=auth_headers)
         assert res.status_code == 204
 
-        res2 = await client.get(f"/analysis/{analysis.id}", headers=auth_headers)
+        res2 = await client.get(f"/api/analysis/{analysis.id}", headers=auth_headers)
         assert res2.status_code == 404
 
     async def test_delete_analysis_no_auth(self, client: AsyncClient, test_analysis):
-        res = await client.delete(f"/analysis/{test_analysis.id}")
+        res = await client.delete(f"/api/analysis/{test_analysis.id}")
         assert res.status_code in [401, 403]
 
     async def test_delete_analysis_not_found(self, client: AsyncClient, auth_headers):
         fake_id = uuid.uuid4()
-        res = await client.delete(f"/analysis/{fake_id}", headers=auth_headers)
+        res = await client.delete(f"/api/analysis/{fake_id}", headers=auth_headers)
         assert res.status_code == 404
 
     async def test_delete_analysis_other_user_forbidden(self, client: AsyncClient, db: AsyncSession, test_analysis):
@@ -214,7 +214,7 @@ class TestDeleteAnalysis:
         await db.commit()
 
         other_token = create_access_token(str(other_user.id))
-        res = await client.delete(f"/analysis/{test_analysis.id}", headers={
+        res = await client.delete(f"/api/analysis/{test_analysis.id}", headers={
             "Authorization": f"Bearer {other_token}"
         })
         assert res.status_code == 404
@@ -223,5 +223,5 @@ class TestDeleteAnalysis:
         await db.commit()
 
     async def test_delete_analysis_invalid_uuid(self, client: AsyncClient, auth_headers):
-        res = await client.delete("/analysis/notauuid", headers=auth_headers)
+        res = await client.delete("/api/analysis/notauuid", headers=auth_headers)
         assert res.status_code == 422
